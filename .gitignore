@@ -1,0 +1,7 @@
+node_modules/
+dist/
+.env
+*.log
+/CYBORG+SOLDIER+RX-1000/
+/public/models/cyborg-soldier.fbx
+/public/models/soldier.glb

@@ -1,0 +1,401 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0b1016">
+  <title>ECOS DA LÂMINA — Véspera</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/src/ecos/ecos.css">
+</head>
+<body>
+<main id="ecos">
+  <div id="scene"></div>
+
+  <section class="hud" id="hud" hidden>
+    <div id="world-fx-layer" class="world-fx-layer" aria-hidden="true"></div>
+    <div id="screen-flash" class="screen-flash" aria-hidden="true"></div>
+    <div id="discovery-banner" class="discovery-banner" hidden aria-live="polite">
+      <small id="discovery-subtitle"></small>
+      <h2 id="discovery-title"></h2>
+    </div>
+    <div class="hud-top">
+      <div class="district">
+        <small id="district-label">PÁTIO DAS LANTERNAS</small>
+        <span id="objective">Siga até o pedestal de luz.</span>
+      </div>
+      <div class="hud-actions">
+        <div class="compass" id="compass" role="img" aria-label="Câmera para o norte">
+          <i id="compass-needle" aria-hidden="true"></i><b id="compass-heading" aria-hidden="true">N</b>
+        </div>
+        <button class="icon-btn photo-icon-btn" id="photo-btn" type="button" aria-label="Modo Foto" title="Modo Foto (O)">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 8h3l2-2h6l2 2h3v11H4z"/>
+            <circle cx="12" cy="13.5" r="3.2"/>
+          </svg>
+        </button>
+        <button class="icon-btn" id="pause-btn" type="button" aria-label="Pausar jogo" title="Pausar jogo (Esc)"></button>
+      </div>
+    </div>
+
+    <button class="hud-minimap" id="btn-minimap" type="button" aria-label="Abrir mapa da região" title="Abrir mapa da região (M)">
+      <canvas id="minimap" width="160" height="160" aria-hidden="true"></canvas>
+      <span>Mapa <kbd>M</kbd></span>
+      <b class="hud-waypoint" id="hud-waypoint" hidden></b>
+    </button>
+
+    <div class="vitals" id="vitals">
+      <div class="bar">
+        <span>Vida</span>
+        <div class="track" aria-hidden="true"><i id="hp-fill" class="hp-fill"></i></div>
+        <span class="vital-value" id="hp-value">100%</span>
+      </div>
+      <div class="bar">
+        <span>Luz</span>
+        <div class="track" aria-hidden="true"><i id="energy-fill" class="energy-fill"></i></div>
+        <span class="vital-value" id="energy-value">100%</span>
+      </div>
+      <div class="bar" id="stamina-row">
+        <span>Fôlego</span>
+        <div class="track" aria-hidden="true"><i id="stamina-fill" class="stamina-fill"></i></div>
+        <span class="vital-value" id="stamina-value">100%</span>
+      </div>
+      <div class="bar charge-row">
+        <span>Carga</span>
+        <div class="charge" id="charge" role="meter" aria-label="Carga de magia"
+          aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <i id="charge-fill"></i>
+          <b class="charge-tick tick-half" aria-hidden="true"></b>
+        </div>
+        <span class="vital-value charge-tier" id="charge-tier"></span>
+      </div>
+      <div class="combat-strip">
+        <span class="stance-badge" id="stance-badge" data-stance="aurora">
+          <i aria-hidden="true"></i><b id="stance-name">Aurora</b> <kbd>Q</kbd>
+        </span>
+        <span class="potion-badge" id="potion-badge">
+          <i aria-hidden="true"></i><b id="potion-count">3</b> <kbd>R</kbd>
+        </span>
+        <span class="counter-badge" id="counter-badge" hidden>CONTRA-GOLPE!</span>
+      </div>
+    </div>
+
+    <div class="boss-bar" id="boss-bar" hidden>
+      <div class="boss-name">
+        <small>GUARDIÃO DA BÚSSOLA</small>
+        <span id="boss-phase">FASE I</span>
+      </div>
+      <div class="track boss-track"><i id="boss-fill"></i></div>
+      <p id="boss-hint">Esquive das ondas de luz e acerte o centro.</p>
+    </div>
+
+    <div class="hud-messages">
+      <div class="interact" id="interact-prompt" hidden>
+        <kbd>E</kbd><span id="interact-label">Interagir</span>
+        <button id="ecos-btn-use" type="button" aria-describedby="interact-label">Usar</button>
+      </div>
+      <div class="subtitle" id="subtitle" aria-live="polite"></div>
+    </div>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <div class="cinema-bars" aria-hidden="true"></div>
+  </section>
+
+  <div id="touch-pad" class="touch-pad"><i id="touch-knob"></i></div>
+  <div id="touch-look" class="touch-look"></div>
+  <div class="touch-actions" id="touch-actions" aria-hidden="true">
+    <button id="ecos-btn-magic" type="button">LUZ</button>
+    <button id="ecos-btn-attack" type="button">GOLPE</button>
+    <button id="ecos-btn-block" type="button">APARAR</button>
+    <button id="ecos-btn-dodge" type="button">ESQUIVA</button>
+    <button id="ecos-btn-stance" type="button">LÂMINA</button>
+    <button id="ecos-btn-potion" type="button">POÇÃO</button>
+    <button id="ecos-btn-jump" type="button" class="touch-jump-wide">PULO</button>
+  </div>
+
+  <div class="overlay menu" id="menu">
+    <div class="menu-backdrop" aria-hidden="true">
+      <img id="menu-art-img" class="menu-art" alt="" referrerpolicy="no-referrer">
+      <div class="menu-scrim"></div>
+      <div class="menu-motes">
+        <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+      </div>
+    </div>
+
+    <div class="menu-content">
+      <header class="menu-brand">
+        <p class="eyebrow">Aventura na Planície de Aurora</p>
+        <div class="menu-divider" aria-hidden="true"><span></span></div>
+        <h1>Ecos <span>da Lâmina</span></h1>
+        <p class="lede">Atravesse a Planície de Aurora a pé. Entre vilas, lagos e florestas, siga a estrada até Véspera e devolva a luz ao Santuário.</p>
+      </header>
+
+      <p class="record" id="menu-record"></p>
+
+      <nav class="menu-buttons" aria-label="Menu principal">
+        <button class="primary menu-play-btn" id="btn-new" type="button">Jogar</button>
+        <button id="btn-continue" type="button" disabled>Continuar</button>
+        <div class="menu-secondary-row">
+          <button id="btn-menu-settings" type="button">Configurações</button>
+          <button id="btn-menu-credits" type="button">Créditos</button>
+        </div>
+      </nav>
+
+      <p class="menu-hint keyboard-hint">Use <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> para andar, o mouse para olhar e <kbd>E</kbd> para interagir.</p>
+      <p class="menu-hint touch-hint">Use o direcional à esquerda para andar e arraste à direita para olhar.</p>
+    </div>
+
+    <div class="menu-caption" aria-hidden="true">Vila do Vale · Planície de Aurora</div>
+  </div>
+
+  <div class="overlay loading-screen" id="loading-screen" role="status" aria-live="polite" hidden>
+    <div class="loading-backdrop" aria-hidden="true">
+      <img id="loading-art-img" class="loading-art" alt="" referrerpolicy="no-referrer">
+      <div class="loading-scrim"></div>
+    </div>
+    <div class="loading-content">
+      <p class="eyebrow">Planície de Aurora</p>
+      <h2 class="loading-title">Ecos <span>da Lâmina</span></h2>
+      <div class="loading-bar-wrap">
+        <div class="loading-meta">
+          <span id="loading-stage">Preparando o mapa…</span>
+          <span id="loading-percent" class="loading-percent">0%</span>
+        </div>
+        <div class="loading-track" role="progressbar" aria-label="Progresso de carregamento do mapa" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="loading-progressbar">
+          <div class="loading-fill" id="loading-fill"></div>
+        </div>
+      </div>
+      <p class="loading-tip" id="loading-tip">Atravesse a ponte de pedra ao amanhecer para encontrar o primeiro Eco na Vila do Vale.</p>
+    </div>
+  </div>
+
+  <div class="overlay" id="pause" hidden>
+    <div class="panel">
+      <p class="eyebrow">JOGO PAUSADO</p>
+      <h2>Respire fundo</h2>
+      <div class="journal">
+        <div class="journal-title">
+          <h3>Diário de Véspera</h3>
+          <span id="journal-found"></span>
+        </div>
+        <ul id="journal-list"></ul>
+        <div class="journey-progress">
+          <div><span>Ecos</span><output id="journal-echo-count"></output><progress id="journal-echoes" max="3" value="0" aria-label="Ecos encontrados"></progress></div>
+          <div><span>Opcionais</span><output id="journal-optional-count"></output><progress id="journal-optional" max="2" value="0" aria-label="Ecos opcionais encontrados"></progress></div>
+        </div>
+        <p class="echo-line">Forma da lâmina <strong id="journal-form">Aurora</strong></p>
+        <div class="quest-section">
+          <h3>Missões da Planície</h3>
+          <ul id="quest-list" class="quest-list"></ul>
+        </div>
+        <details class="land-guide">
+          <summary>Rotas da Planície</summary>
+          <p><strong>Véspera:</strong> saia da vila pelo leste. Depois do moinho, siga a estrada ao norte até a cidade.</p>
+          <p><strong>Lago dos Juncos:</strong> a sudoeste da fonte da Vila do Vale. O Bosque dos Sinos fica a oeste.</p>
+          <p><strong>Baía Clara:</strong> siga pela bifurcação antes da ponte e continue ao sul depois do povoado.</p>
+          <p><strong>Sol de Âmbar:</strong> siga a leste dos Campos do Moinho. <strong>Copa Verde:</strong> continue a oeste do Bosque dos Sinos.</p>
+          <p><strong>Brasa Negra:</strong> siga ao norte de Véspera, além do Santuário.</p>
+        </details>
+      </div>
+      <div class="menu-buttons row">
+        <button class="primary" id="btn-resume" type="button">Continuar</button>
+        <button id="btn-pause-map" type="button">Mapa da região</button>
+        <button id="btn-pause-settings" type="button">Configurações</button>
+        <button id="btn-quit" type="button">Sair para o menu</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="overlay" id="area-map" role="dialog" aria-modal="true" aria-labelledby="area-map-title" hidden>
+    <div class="panel area-map-panel">
+      <header class="area-map-header">
+        <div>
+          <p class="eyebrow">MAPA DA PLANÍCIE</p>
+          <h2 id="area-map-title">Região atual</h2>
+        </div>
+        <button id="btn-close-map" type="button">Voltar</button>
+      </header>
+      <div class="area-map-toolbar">
+        <div class="area-map-views" role="group" aria-label="Escala do mapa">
+          <button id="btn-map-region" type="button" aria-pressed="true">Região atual</button>
+          <button id="btn-map-overview" type="button" aria-pressed="false">Visão geral</button>
+          <button id="btn-map-fog" type="button" aria-pressed="true" title="Mostrar ou ocultar névoa de exploração">Névoa</button>
+        </div>
+        <div class="area-map-tools" role="group" aria-label="Controles de navegação do mapa">
+          <button id="btn-map-zoom-out" type="button" aria-label="Afastar mapa" title="Afastar">−</button>
+          <button id="btn-map-zoom-in" type="button" aria-label="Aproximar mapa" title="Aproximar">+</button>
+          <button id="btn-map-center" type="button" title="Centralizar na sua posição">Centralizar</button>
+          <button id="btn-map-clear-pin" type="button" hidden title="Remover pino de destino">Limpar pino</button>
+        </div>
+      </div>
+      <div class="area-map-stage">
+        <canvas id="area-map-canvas" class="area-map-canvas" aria-label="Mapa ilustrado com norte no topo, relevo, estradas, rios, lagos e sua posição"></canvas>
+        <div id="area-map-tooltip" class="area-map-tooltip" hidden></div>
+      </div>
+      <p class="area-map-position" id="area-map-position"></p>
+      <p class="area-map-fast-travel">Clique em um local descoberto (anel ciano) para viagem rápida · Arraste para mover · Roda para zoom · Botão direito para fincar pino.</p>
+      <ul class="area-map-legend" aria-label="Legenda do mapa">
+        <li><i class="legend-player"></i> Você</li>
+        <li><i class="legend-road"></i> Estrada</li>
+        <li><i class="legend-water"></i> Água</li>
+        <li><i class="legend-lava"></i> Lava</li>
+        <li><i class="legend-discovered"></i> Viagem rápida</li>
+        <li><i class="legend-echo"></i> Eco</li>
+        <li><i class="legend-quest"></i> Missão</li>
+        <li><i class="legend-door"></i> Interior</li>
+        <li><i class="legend-pin"></i> Pino</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="overlay" id="settings" hidden>
+    <div class="panel">
+      <p class="eyebrow">AJUSTES</p>
+      <h2>Configurações</h2>
+      <div class="settings-grid">
+        <label>Personagem
+          <select id="character">
+            <option value="ranger">Guardiã (original)</option>
+            <option value="elfo">Elfo da Aurora</option>
+          </select>
+        </label>
+        <label>Espada fora de combate
+          <select id="sword-carry">
+            <option value="hand">Na mão</option>
+            <option value="hip">Na cintura, de lado</option>
+            <option value="back">Nas costas</option>
+            <option value="hidden">Oculta</option>
+          </select>
+          <small class="setting-description">A espada volta para a mão ao atacar.</small>
+        </label>
+        <label><span class="setting-label">Sensibilidade da câmera <span id="sensitivity-value" aria-hidden="true">100%</span></span>
+          <input id="sensitivity" type="range" min=".001" max=".006" step=".0001" value=".0024">
+        </label>
+        <label><span class="setting-label">Volume da música <span id="music-value" aria-hidden="true">55%</span></span>
+          <input id="volume-music" type="range" min="0" max="1" step=".05" value=".55">
+        </label>
+        <label><span class="setting-label">Volume dos efeitos <span id="sfx-value" aria-hidden="true">85%</span></span>
+          <input id="volume-sfx" type="range" min="0" max="1" step=".05" value=".85">
+        </label>
+        <label>Dificuldade
+          <select id="difficulty">
+            <option value="exploration">Exploração (mais leve)</option>
+            <option value="standard">Padrão</option>
+            <option value="challenge">Desafio</option>
+          </select>
+        </label>
+        <label>Ciclo do dia
+          <select id="time-cycle">
+            <option value="auto">Automático (dinâmico)</option>
+            <option value="dawn">Amanhecer</option>
+            <option value="day">Dia</option>
+            <option value="golden">Pôr do sol</option>
+            <option value="night">Noite</option>
+          </select>
+        </label>
+        <label>Gráficos
+          <select id="quality" aria-describedby="quality-description">
+            <option value="low">Leve</option>
+            <option value="balanced">Equilibrado</option>
+            <option value="high">Alto</option>
+          </select>
+          <small id="quality-description" class="setting-description"></small>
+        </label>
+        <label class="check"><input id="stamina-enabled" type="checkbox"> Usar estamina ao correr</label>
+        <label class="check"><input id="contrast" type="checkbox"> Alto contraste na interface</label>
+        <label class="check"><input id="reduced-fx" type="checkbox"> Reduzir tremores, clarões e transições</label>
+      </div>
+      <p class="status-line" id="settings-status" role="status"></p>
+      <div class="menu-buttons row">
+        <button class="primary" id="btn-settings-close" type="button">Voltar</button>
+        <button id="btn-settings-reset" type="button">Restaurar padrões</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="overlay" id="credits" hidden>
+    <div class="panel">
+      <p class="eyebrow">CRÉDITOS</p>
+      <h2>ECOS DA LÂMINA</h2>
+      <div class="credits-text">
+        <p><strong>Direção, design e programação:</strong> projeto original criado neste repositório com Three.js e Vite.</p>
+        <p><strong>Cenário, personagens e símbolos:</strong> cenários gerados pelo jogo e modelos autorizados. Consulte as licenças e os créditos no README do projeto.</p>
+        <p><strong>Bibliotecas:</strong> Three.js (MIT), Vite (MIT). Fontes do sistema.</p>
+        <p><strong>Cidade de Véspera:</strong> a Bússola e o Santuário da Aurora fazem parte da aventura em terra firme.</p>
+        <p><strong>Estado:</strong> a Planície se expande além das estradas conhecidas, com novos povoados, florestas e lagos.</p>
+      </div>
+      <div class="menu-buttons row">
+        <button class="primary" id="btn-credits-close" type="button">Voltar</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="overlay" id="death" hidden>
+    <div class="panel">
+      <p class="eyebrow">A LUZ SE APAGOU</p>
+      <h2>Véspera ainda espera</h2>
+      <p class="lede" id="death-text">Volte ao último marco. Seus ecos e descobertas permanecem.</p>
+      <div class="menu-buttons row">
+        <button class="primary" id="btn-retry" type="button">Voltar ao marco</button>
+        <button id="btn-death-menu" type="button">Menu</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="overlay" id="victory" hidden>
+    <div class="panel victory-panel">
+      <p class="eyebrow">A AURORA RETORNOU</p>
+      <h2>Véspera respira outra vez</h2>
+      <p class="lede">As lanternas de Véspera voltaram a arder, e o Santuário guarda um novo começo.</p>
+      <dl class="results">
+        <div><dt>Tempo</dt><dd id="victory-time">--:--</dd></div>
+        <div><dt>Ecos</dt><dd id="victory-echoes">0/3</dd></div>
+        <div><dt>Opcionais</dt><dd id="victory-optional">0/2</dd></div>
+        <div><dt>Descobertas</dt><dd id="victory-discovery">0/4</dd></div>
+      </dl>
+      <p class="record" id="victory-best"></p>
+      <div class="menu-buttons row">
+        <button class="primary" id="btn-replay" type="button">Jogar de novo</button>
+        <button id="btn-victory-menu" type="button">Menu</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="dialog" id="dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-name" aria-describedby="dialog-text" hidden>
+    <div class="dialog-box">
+      <small id="dialog-name">Iara</small>
+      <p id="dialog-text"></p>
+      <button id="btn-dialog" type="button">Continuar</button>
+    </div>
+  </div>
+
+  <div class="photo-mode" id="photo-mode" hidden aria-label="Controles do Modo Foto">
+    <div class="photo-bar">
+      <div class="photo-group">
+        <span class="photo-label">Horário <b id="photo-hour-val">11:30</b></span>
+        <input id="photo-hour" type="range" min="0" max="24" step="0.1" value="11.5">
+      </div>
+      <div class="photo-group">
+        <span class="photo-label">FOV <b id="photo-fov-val">55°</b></span>
+        <input id="photo-fov" type="range" min="30" max="85" step="1" value="55">
+      </div>
+      <div class="photo-presets" role="group" aria-label="Clima e hora">
+        <button type="button" data-photo-hour="6.2">Alba</button>
+        <button type="button" data-photo-hour="12">Dia</button>
+        <button type="button" data-photo-hour="17.8">Ocaso</button>
+        <button type="button" data-photo-hour="0.5">Noite</button>
+      </div>
+      <div class="photo-actions">
+        <button type="button" class="primary" id="photo-capture">Capturar PNG</button>
+        <button type="button" id="photo-exit">Sair</button>
+      </div>
+    </div>
+    <p class="photo-hint">Arraste para girar · Roda para zoom · WASD para mover a câmera · Esc ou O para sair</p>
+  </div>
+
+  <p class="controls-tip">WASD mover · Mouse olhar · Clique atacar · X aparar · C esquivar · Q lâmina · R poção · Tab travar · F magia · E usar · M mapa · O foto · Esc pausar</p>
+</main>
+<script type="module" src="/src/ecos/main.js"></script>
+</body>
+</html>
